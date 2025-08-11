@@ -18,13 +18,14 @@ new class extends Component {
 
 
 <div
-    class=" rounded-xl border-2 {{$borderColor}} p-2 text-left font-normal"
+    class=" rounded-xl border-2  p-2 text-left font-normal"
+    style="border-color: {{$borderColor}}"
 >
-    <p class="font-normal text-lg mx-1 {{$titleColor}}" >
+    <p class="font-normal text-lg mx-1" style="color: {{$titleColor}};" >
         {{$title}}
     </p>
     <p class="font-normal mx-1" >
-        <span class="text-xl {{$valueColor}}">
+        <span class="text-xl " style="color: {{$valueColor}}">
             {{$value}}
         </span>
     </p>

@@ -26,7 +26,7 @@ new class extends Component {
 >
     <div class="flex flex-row text-gray-400" >
         <div class="w-8 h-8 rounded-full m-3" style="background-color: {{$color}}" >
-            <x-dynamic-component :component="$icon" class="w-4 h-4 text-white m-2" />
+            <x-dynamic-component :component="$icon" wire:sortable.handle class="w-4 h-4 text-white m-2" />
         </div>
         <div class="flex flex-col" >
             <span style="color: {{$color}}" class="block text-[15px] mt-4">{{$title}}</span>

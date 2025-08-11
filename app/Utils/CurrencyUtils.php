@@ -59,4 +59,16 @@ class CurrencyUtils{
 
     }
 
+    public static function formatValue($money)
+    {
+        if (fmod($money, 1) == 0) {
+            // Brak części dziesiętnej – format bez miejsc po przecinku
+            return number_format($money, 0, ',', ' ');
+        } else {
+            // Jest część dziesiętna – format z miejscami po przecinku (max 2)
+            return rtrim(number_format($money, 2, ',', ' '), ',');
+        }
+
+    }
+
 }

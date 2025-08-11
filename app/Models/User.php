@@ -62,6 +62,16 @@ class User extends Authenticatable
 
     public function accounts() :\Illuminate\Database\Eloquent\Relations\HasMany
     {
-        return $this->hasMany(Account::class);
+        return $this->hasMany(Account::class)->orderBy('order');
+    }
+
+    public function categories() {
+        return Category::orderBy('order', );
+
+    }
+
+    public function expenses() :\Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Account::class)->orderBy('id','desc');
     }
 }

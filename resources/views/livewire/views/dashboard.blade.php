@@ -5,16 +5,52 @@ use Livewire\Volt\Component;
 
 new #[\Livewire\Attributes\Layout('layouts.dashboard')] class extends Component {
 
+    public $accounts = [];
+    public $defaultCurrency = 'PLN';
+    public $sumValue = 0;
+
+    public $expenseOpen = false;
 
     public function booted()
     {
+        $this->refreshData();
+    }
 
+    public function refreshData()
+    {
+        $this->accounts = auth()->user()->accounts()->get();
+        $this->defaultCurrency = auth()->user()->default_currency;
+
+        foreach ($this->accounts as $item) {
+            if($item->currency === $this->defaultCurrency) {
+                $this->sumValue += $item->amount;
+            } else {
+                $this->sumValue += \App\Utils\CurrencyUtils::convert($item['currency'], $this->defaultCurrency, $item->amount);
+            }
+        }
+
+    }
+
+    #[On(\App\Enums\Events::OpenExpenseModal->value)]
+    public function openExpenseModal()
+    {
+        $this->expenseOpen = true;
+    }
+
+
+    public function updatedExpenseOpen()
+    {
+        dd('Expense modal updated:', $this->expenseOpen);
     }
 
 
 
 }; ?>
 <div>
+    <livewire:components.expense-modal
+        :selectorOpen="$expenseOpen"
+    />
+
     <livewire:components.dashboard-tile
         action="{{\App\Enums\Events::GoToStatistics->value}}"
         action-text="Show all"
@@ -27,7 +63,7 @@ new #[\Livewire\Attributes\Layout('layouts.dashboard')] class extends Component 
         />
         <livewire:components.summary-value-tile
             title="Net worth"
-            value="8 187,23 PLN"
+            value="{{\App\Utils\CurrencyUtils::formatValue($this->sumValue)}} {{$defaultCurrency}}"
             value-color="text-gray-400"
         />
     </livewire:components.dashboard-tile>
@@ -35,42 +71,28 @@ new #[\Livewire\Attributes\Layout('layouts.dashboard')] class extends Component 
         title="BALANCES"
     >
         <div class="grid grid-cols-2 gap-2">
-            <livewire:components.account-value-tile
-                title="mBank"
-                value="3 563 PLN"
-                value-color="text-red-500"
-                border-color="border-red-500"
-                title-color="text-red-500"
-            />
-            <livewire:components.account-value-tile
-                title="Credit agricole"
-                value="1 125,27 PLN"
-                value-color="text-teal-500"
-                border-color="border-teal-500"
-                title-color="text-teal-500"
-            />
-            <livewire:components.account-value-tile
-                title="Revolut"
-                value="168,96 PLN"
-                value-color="text-neutral-500"
-                border-color="border-neutral-500"
-                title-color="text-neutral-500"
-            />
-            <livewire:components.account-value-tile
-                title="Cash"
-                value="3 330 PLN"
-                value-color="text-neutral-400"
-                border-color="border-neutral-400"
-                title-color="text-neutral-400"
-            />
+
+            @foreach($accounts as $account)
+                <livewire:components.account-value-tile
+                    :key="$account->id"
+                    :title="$account->name"
+                    :value="\App\Utils\CurrencyUtils::formatValue($account->amount) . ' ' . $account->currency"
+                    :value-color="$account->color"
+                    :border-color="$account->color"
+                    :title-color="$account->color"
+                />
+
+            @endforeach
+
+
         </div>
     </livewire:components.dashboard-tile>
     <livewire:components.dashboard-tile
         title="ACTIONS"
     >
-        <div class="flex flex-row gap-2" >
+        <div class="flex flex-row gap-2">
             <livewire:components.dashboard-action
-{{--                action="{{\App\Enums\Events::CreateExpense->value}}"--}}
+                                action="{{\App\Enums\Events::OpenExpenseModal->value}}"
                 color="purple-700"
                 icon="far-square-minus"
                 title="Expense"

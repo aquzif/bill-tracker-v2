@@ -66,3 +66,34 @@ select:focus[data-flux-control] {
 /* \[:where(&)\]:size-4 {
     @apply size-4;
 } */
+
+
+.scroll-hidden {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.scroll-hidden::-webkit-scrollbar {
+    display: none;
+}
+
+html, body {
+    height: 100%;
+    overflow: hidden;
+}
+
+body {
+    -webkit-overflow-scrolling: touch; /* Smooth scrolling for touch devices */
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+}
+
+
+.hidden-datepicker {
+    position: absolute;
+    left: -9999px; /* Move off-screen */
+    opacity: 0;
+    pointer-events: none; /* Prevent accidental touches */
+}

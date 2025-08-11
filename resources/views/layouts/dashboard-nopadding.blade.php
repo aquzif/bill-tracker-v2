@@ -4,7 +4,7 @@
 @section('body')
 
 
-    <x-dashboard.topbar />
+    <livewire:components.topbar />
 
     <div class="mt-4">
         {{$slot}}

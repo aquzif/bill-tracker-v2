@@ -19,6 +19,7 @@ new #[\Livewire\Attributes\Layout('layouts.dashboard-nopadding')] class extends 
     public function mount()
     {
         $this->availableColors = config('bt-icons.colors');
+        $this->selectedColor = $this->availableColors[0] ?? '#000000';
 
         if ($this->id) {
             $this->category = \App\Models\Category::find($this->id);
@@ -65,6 +66,14 @@ new #[\Livewire\Attributes\Layout('layouts.dashboard-nopadding')] class extends 
         return redirect()->route('dashboard.settings.categories');
     }
 
+    public function deleteCategory() {
+        if ($this->category) {
+            $this->category->delete();
+        }
+
+        return redirect()->route('dashboard.settings.categories');
+    }
+
 
 }; ?>
 <div class="mx-4 my-8 flex flex-col justify-between" style="height: calc(100% - 208px)">
@@ -98,9 +107,19 @@ new #[\Livewire\Attributes\Layout('layouts.dashboard-nopadding')] class extends 
 
         @endforeach
     </div>
-    <div>
+    <div class="flex flex-row justify-center gap-4" >
+        @if($this->category && $this->category->id)
+            <button
+                class="w-10 block py-2 rounded-xl"
+                wire:confirm="Are you sure you want to delete category {{$category['name']}}?"
+                wire:click="deleteCategory"
+                style="background-color: red; color: white;"
+            >
+                <x-fas-trash class="w-4 ml-3 h-4"/>
+            </button>
+        @endif
         <button
-            class="w-1/2 block mx-auto py-2 rounded-xl"
+            class="w-1/2 block py-2 rounded-xl"
             wire:click="save"
             style="background-color: {{$selectedColor}}; color: white;"
         >Save
