@@ -54,7 +54,7 @@ new class extends Component {
 {{--            wire:transition.origin.bottom--}}
             style="background: rgba(0,0,0,0.3)"
             wire:click.self="closeModal"
-             class="absolute z-[2000] top-0 let-0 right-0 bottom-0 w-full h-full flex flex-col justify-between">
+             class="fixed z-[2000] top-0 let-0 right-0 bottom-0 w-full h-full flex flex-col justify-between">
             <div></div>
             <div class="p-4 pb-8 bg-neutral-800 rounded-t-xl relative bottom-0">
                 <div class="flex flex-row justify-between items-center" >

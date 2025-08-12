@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use DB;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -70,8 +71,8 @@ class User extends Authenticatable
 
     }
 
-    public function expenses() :\Illuminate\Database\Eloquent\Relations\HasMany
-    {
-        return $this->hasMany(Account::class)->orderBy('id','desc');
+    public function entries() {
+       return $this->hasMany(Entry::class)->orderBy('created_at', 'desc');
+
     }
 }

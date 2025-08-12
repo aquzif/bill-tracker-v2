@@ -28,5 +28,8 @@ enum Events: string
 
     case ExpenseCategorySelected = 'expense_category_selected';
     case ExpenseAccountSelected = 'expense_account_selected';
+    case ExpenseStartEdit = 'expense_start_edit';
+    case EntryUpdated = 'entry_updated';
+    case AccountUpdated = 'account_updated';
 
 }

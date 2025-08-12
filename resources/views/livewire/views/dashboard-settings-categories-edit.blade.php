@@ -3,6 +3,7 @@
 use Livewire\Attributes\On;
 use Livewire\Attributes\Validate;
 use Livewire\Volt\Component;
+use Masmerise\Toaster\Toaster;
 
 new #[\Livewire\Attributes\Layout('layouts.dashboard-nopadding')] class extends Component {
 
@@ -55,18 +56,21 @@ new #[\Livewire\Attributes\Layout('layouts.dashboard-nopadding')] class extends 
             $this->category->icon = $this->selectedIcon;
 
             $this->category->save();
+            Toaster::success('Category updated successfully');
         } else {
             \App\Models\Category::create([
                 'name' => $this->categoryName,
                 'color' => $this->selectedColor,
                 'icon' => $this->selectedIcon
             ]);
+            Toaster::success('Category created successfully');
         }
 
         return redirect()->route('dashboard.settings.categories');
     }
 
-    public function deleteCategory() {
+    public function deleteCategory()
+    {
         if ($this->category) {
             $this->category->delete();
         }
@@ -85,14 +89,14 @@ new #[\Livewire\Attributes\Layout('layouts.dashboard-nopadding')] class extends 
                 :selectedIcon="$selectedIcon"
                 onIconChange="{{\App\Enums\Events::UpdateCategoryIcon->value}}"
             />
-            <div style="width: calc(100% - 56px);" >
+            <div style="width: calc(100% - 56px);">
                 <input type="text"
                        wire:model="categoryName"
                        class="border-[1px] border-neutral-700 rounded-lg p-2 block w-full"
                        style=" color:{{$selectedColor}}"
                 />
                 @error('categoryName')
-                    <span class="relative text-red-500 text-sm block">{{ $message }}</span>
+                <span class="relative text-red-500 text-sm block">{{ $message }}</span>
                 @enderror
             </div>
         </div>
@@ -107,7 +111,7 @@ new #[\Livewire\Attributes\Layout('layouts.dashboard-nopadding')] class extends 
 
         @endforeach
     </div>
-    <div class="flex flex-row justify-center gap-4" >
+    <div class="flex flex-row justify-center gap-4">
         @if($this->category && $this->category->id)
             <button
                 class="w-10 block py-2 rounded-xl"

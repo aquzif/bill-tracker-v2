@@ -1,4 +1,5 @@
 import '@wotz/livewire-sortablejs';
+import '../../vendor/masmerise/livewire-toaster/resources/js'; // 👈
 
 document.addEventListener('alpine:init', () => {
     Alpine.data('datepicker', (model) => ({

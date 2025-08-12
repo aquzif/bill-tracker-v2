@@ -2,6 +2,7 @@
 
 use Livewire\Attributes\On;
 use Livewire\Volt\Component;
+use Masmerise\Toaster\Toaster;
 
 new #[\Livewire\Attributes\Layout('layouts.dashboard')] class extends Component {
 
@@ -22,7 +23,7 @@ new #[\Livewire\Attributes\Layout('layouts.dashboard')] class extends Component 
         $this->defaultCurrency = auth()->user()->default_currency;
 
         foreach ($this->accounts as $item) {
-            if($item->currency === $this->defaultCurrency) {
+            if ($item->currency === $this->defaultCurrency) {
                 $this->sumValue += $item->amount;
             } else {
                 $this->sumValue += \App\Utils\CurrencyUtils::convert($item['currency'], $this->defaultCurrency, $item->amount);
@@ -37,6 +38,12 @@ new #[\Livewire\Attributes\Layout('layouts.dashboard')] class extends Component 
         $this->expenseOpen = true;
     }
 
+    #[On(\App\Enums\Events::AccountUpdated->value)]
+    public function accountUpdated($params) {
+        $id = $params['id'];
+        $this->refreshData();
+    }
+
 
     public function updatedExpenseOpen()
     {
@@ -44,9 +51,10 @@ new #[\Livewire\Attributes\Layout('layouts.dashboard')] class extends Component 
     }
 
 
-
 }; ?>
-<div>
+<div
+    class="overflow-y-auto"
+>
     <livewire:components.expense-modal
         :selectorOpen="$expenseOpen"
     />
@@ -73,14 +81,15 @@ new #[\Livewire\Attributes\Layout('layouts.dashboard')] class extends Component 
         <div class="grid grid-cols-2 gap-2">
 
             @foreach($accounts as $account)
-                <livewire:components.account-value-tile
-                    :key="$account->id"
-                    :title="$account->name"
-                    :value="\App\Utils\CurrencyUtils::formatValue($account->amount) . ' ' . $account->currency"
-                    :value-color="$account->color"
-                    :border-color="$account->color"
-                    :title-color="$account->color"
-                />
+               <div wire:key="account-{{$account->id}}" >
+                   <livewire:components.account-value-tile
+                       :title="$account->name"
+                       :value="\App\Utils\CurrencyUtils::formatValue($account->amount) . ' ' . $account->currency"
+                       :value-color="$account->color"
+                       :border-color="$account->color"
+                       :title-color="$account->color"
+                   />
+               </div>
 
             @endforeach
 
@@ -92,7 +101,7 @@ new #[\Livewire\Attributes\Layout('layouts.dashboard')] class extends Component 
     >
         <div class="flex flex-row gap-2">
             <livewire:components.dashboard-action
-                                action="{{\App\Enums\Events::OpenExpenseModal->value}}"
+                action="{{\App\Enums\Events::OpenExpenseModal->value}}"
                 color="purple-700"
                 icon="far-square-minus"
                 title="Expense"
@@ -117,6 +126,23 @@ new #[\Livewire\Attributes\Layout('layouts.dashboard')] class extends Component 
             />
 
 
+        </div>
+    </livewire:components.dashboard-tile>
+    <livewire:components.dashboard-tile
+        title="RECENT TRANSACTIONS"
+    >
+        <div>
+            @foreach(auth()->user()->entries()->limit(10)->get() as $transaction)
+                <div
+                    wire:key="trans-{{$transaction['id']}}"
+                    wire:ignore
+                >
+                    <livewire:components.dashboard-transaction
+                        :data="$transaction"
+                    />
+                </div>
+
+            @endforeach
         </div>
     </livewire:components.dashboard-tile>
 </div>

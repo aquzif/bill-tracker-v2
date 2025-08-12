@@ -3,9 +3,12 @@
 use Livewire\Attributes\Reactive;
 use Livewire\Attributes\Validate;
 use Livewire\Volt\Component;
+use Masmerise\Toaster\Toaster;
 
 
 new class extends Component {
+
+    public $editId = null;
 
     public $selectorOpen = false;
 
@@ -21,13 +24,14 @@ new class extends Component {
     public $selectedAccount = null;
     public $selectedAccountCurrency = '';
 
-    #[Validate('required|numeric|min:0')]
+    #[Validate('required|numeric|min:0.01')]
     public $amount = 0;
 
 
     public function mount()
     {
         $this->refreshData();
+
     }
 
     public function refreshData()
@@ -52,6 +56,8 @@ new class extends Component {
     public function closeModal()
     {
         $this->selectorOpen = false;
+        $this->reset(['amount', 'date', 'comment', 'selectedCategory', 'selectedAccount', 'selectedAccountCurrency', 'editId']);
+        $this->refreshData();
     }
 
     public function subtractOneDay()
@@ -109,29 +115,90 @@ new class extends Component {
         $this->selectedAccountCurrency = $this->accounts->firstWhere('name', $this->selectedAccount)->currency ?? '';
     }
 
-    public function saveExpense() {
+    #[\Livewire\Attributes\On(\App\Enums\Events::ExpenseStartEdit->value)]
+    public function startEdit($id)
+    {
+        $this->editId = $id;
+
+        $expense = auth()->user()->entries()->find($this->editId);
+        if ($expense) {
+            $this->amount = $expense->amount;
+
+            $this->date = Str::replace(' ', 'T', $expense->date);
+            $this->comment = $expense->comment;
+            $this->selectedCategory = $expense->category()->name;
+            $this->selectedAccount = $expense->account()->name;
+            $this->selectedAccountCurrency = $expense->account()->currency;
+        }
+        $this->openModal();
+    }
+
+    public function saveExpense()
+    {
 
         if (Str::contains($this->amount, ['+', '-', '*', '/', '='])) {
-            try{
+            try {
                 $this->amount = eval('return ' . $this->amount . ';');
-            }catch (Throwable $e) {
+            } catch (Throwable $e) {
                 //remove all symbols from the amount
                 $this->amount = preg_replace('/[^\d.,]/', '', $this->amount);
             }
         }
+        $this->withValidator(function ($validator) {
+            if ($validator->fails()) {
+                $errors = $validator->errors()->toArray();
 
-        $this->validate();
+                Toaster::error('Validation failed: ' . implode(', ', array_map(function ($error) {
+                    return implode(', ', $error);
+                }, $errors)));
+            }
+        })->validate([
+            'amount' => 'required|numeric|min:0.01',
+            'date' => 'required',
+            'comment' => 'nullable|string|max:255',
+            'selectedCategory' => 'required|string|max:255',
+            'selectedAccount' => 'required|string|max:255',
+        ]);
 
-        $expense = auth()->user()->expenses()->create([
+
+
+        $selectedCategoryId = $this->categories->firstWhere('name', $this->selectedCategory)->id ?? null;
+        $selectedAccountId = $this->accounts->firstWhere('name', $this->selectedAccount)->id ?? null;
+
+        if($this->editId) {
+            $expense = auth()->user()->entries()->find($this->editId);
+            if (!$expense) {
+                Toaster::error('Expense not found');
+                return;
+            }
+            $expense->update([
+                'amount' => $this->amount,
+                'date' => Str::replace('_', ' ', $this->date),
+                'comment' => $this->comment,
+                'category_id' => $selectedCategoryId,
+                'account_id' => $selectedAccountId,
+            ]);
+            Toaster::success('Expense updated successfully');
+            $this->dispatch(\App\Enums\Events::EntryUpdated->value, ['id' => $expense->id]);
+            $this->closeModal();
+            $this->dispatch(\App\Enums\Events::AccountUpdated->value, ['id' => $expense->account_id]);
+            return;
+        }
+
+
+        $expense = auth()->user()->entries()->create([
+            'type' => 'expense',
             'amount' => $this->amount,
             'date' => Str::replace('_', ' ', $this->date),
             'comment' => $this->comment,
-            'category' => $this->selectedCategory,
-            'account' => $this->selectedAccount,
+            'category_id' => $selectedCategoryId,
+            'account_id' => $selectedAccountId,
         ]);
 
 
         $this->closeModal();
+        $this->dispatch(\App\Enums\Events::AccountUpdated->value, ['id' => $expense->account_id]);
+        Toaster::success('Expense saved successfully');
     }
 
 
@@ -155,7 +222,7 @@ new class extends Component {
         <div
             {{--wire:transition.origin.bottom--}}
             wire:click.self="closeModal" style="background: rgba(0,0,0,0.3)"
-            class="absolute z-[1002] top-0 let-0 right-0 bottom-0 w-full h-full flex flex-col justify-between">
+            class=" fixed z-[1002] top-0 let-0 right-0 bottom-0 w-full h-full flex flex-col justify-between">
             <div></div>
             <div class="p-4 pb-8 bg-neutral-800 rounded-t-xl relative bottom-0">
                 <div class="flex flex-row justify-between items-center">
@@ -269,12 +336,12 @@ new class extends Component {
                         placeholder="Comment..."
                     ></textarea>
                 </div>
-                <div class="flex flex-row" >
-                    <div class="relative" style="width: calc(100% - 8px - 8px - 44px - 44px)" >
+                <div class="flex flex-row">
+                    <div class="relative" style="width: calc(100% - 8px - 8px - 44px - 44px)">
                         <input
                             x-data
                             class="border rounded w-full p-2 resize-none overflow-hidden border-[1px] border-neutral-700 rounded-lg py-2 pl-3 pr-12  block w-full text-white mt-2"
-{{--                            value="100,20"--}}
+                            {{--                            value="100,20"--}}
                             wire:model="amount"
                             inputmode="numeric"
                             id="amountInput"
@@ -282,25 +349,25 @@ new class extends Component {
                             onblur="finalizeAmount(this)"
 
                         />
-                        <div class="absolute right-3 top-4.5 text-neutral-400 text-sm" >
+                        <div class="absolute right-3 top-4.5 text-neutral-400 text-sm">
                             {{$selectedAccountCurrency}}
                         </div>
                     </div>
-                    <div class="border-neutral-700 border-[1px] rounded-lg cursor-pointer mt-2 w-11 h-11 ml-2" >
+                    <div class="border-neutral-700 border-[1px] rounded-lg cursor-pointer mt-2 w-11 h-11 ml-2">
                         <x-fas-paperclip class="w-6 h-6 text-neutral-500 m-2"/>
                     </div>
                     <div class="bg-blue-600  rounded-lg mt-2 w-11 h-11 ml-2 cursor-pointer"
                          @click="sanitizeAmountExpr(document.getElementById('amountInput'));$wire.saveExpense()"
                     >
-                        <x-fas-check class="w-6 h-6 text-white m-2.5 " />
+                        <x-fas-check class="w-6 h-6 text-white m-2.5 "/>
                     </div>
 
                 </div>
-                <div class="shadow-black shadow-sm w-full h-54 mt-2 rounded-xl p-2" >
-                    <div class="grid grid-cols-5 text-center text-neutral-600" >
+                <div class="shadow-black shadow-sm w-full h-54 mt-2 rounded-xl p-2">
+                    <div class="grid grid-cols-5 text-center text-neutral-600">
                         @foreach(['/','*','-','+','='] as $symbol)
                             <div class="flex flex-col justify-center items-center h-full py-2"
-{{--                                on click, add symbol to input--}}
+                                 {{--                                on click, add symbol to input--}}
                                  @click="document.getElementById('amountInput').value += '{{$symbol}}';
                                     document.getElementById('amountInput').dispatchEvent(new Event('input'))"
                             >
@@ -310,12 +377,12 @@ new class extends Component {
                         @endforeach
                     </div>
 
-                    <div class="grid grid-cols-3 text-center text-neutral-600" >
+                    <div class="grid grid-cols-3 text-center text-neutral-600">
                         @foreach(['1','2','3','4','5','6','7','8','9',',','0','←'] as $number)
-                            <div  @click="'{{$number}}' != '←' ? document.getElementById('amountInput').value += '{{$number}}' :
+                            <div @click="'{{$number}}' != '←' ? document.getElementById('amountInput').value += '{{$number}}' :
                                     document.getElementById('amountInput').value = document.getElementById('amountInput').value.slice(0, -1);
                                     document.getElementById('amountInput').dispatchEvent(new Event('input'))"
-                                class="flex flex-col justify-center items-center h-full py-2
+                                 class="flex flex-col justify-center items-center h-full py-2
                                 {{is_numeric($number) ? 'text-white': ''}}
                             ">
                                 {{$number}}
@@ -379,7 +446,7 @@ new class extends Component {
                 requestAnimationFrame(() => el.setSelectionRange(newPos, newPos));
             }
         }*/
-            function sanitizeAmountExpr(el) {
+        function sanitizeAmountExpr(el) {
             const prev = el.value;
 
             // normalize: remove spaces, accept digits ops and separators; commas -> dots
@@ -397,82 +464,113 @@ new class extends Component {
             }
 
 
-
             let left = '', right = '', op = null;
             let decL = false, decR = false;   // decimal point present?
-            let decDL = 0,    decDR = 0;      // decimal digits count
+            let decDL = 0, decDR = 0;      // decimal digits count
             let onRight = false;
 
             function pushDigit(isRight, d) {
-            if (isRight) {
-            if (decR && decDR >= 2) return;
-            if (decR) decDR++;
-            right += d;
-        } else {
-            if (decL && decDL >= 2) return;
-            if (decL) decDL++;
-            left += d;
-        }
-        }
+                if (isRight) {
+                    if (decR && decDR >= 2) return;
+                    if (decR) decDR++;
+                    right += d;
+                } else {
+                    if (decL && decDL >= 2) return;
+                    if (decL) decDL++;
+                    left += d;
+                }
+            }
+
             function pushDot(isRight) {
-            if (isRight) {
-            if (!decR) { decR = true; if (right === '') right = '0'; right += '.'; }
-        } else {
-            if (!decL) { decL = true; if (left  === '') left  = '0'; left  += '.'; }
-        }
-        }
+                if (isRight) {
+                    if (!decR) {
+                        decR = true;
+                        if (right === '') right = '0';
+                        right += '.';
+                    }
+                } else {
+                    if (!decL) {
+                        decL = true;
+                        if (left === '') left = '0';
+                        left += '.';
+                    }
+                }
+            }
+
             function fmt(num) {
-            const fixed = (Math.round(num * 100) / 100).toFixed(2);
-            return fixed.replace(/\.00$/,'').replace(/(\.\d)0$/,'$1');
-        }
+                const fixed = (Math.round(num * 100) / 100).toFixed(2);
+                return fixed.replace(/\.00$/, '').replace(/(\.\d)0$/, '$1');
+            }
+
             function compute() {
-            if (!op || right === '' || right === '.' || left === '' || left === '.') return false;
-            const a = parseFloat(left), b = parseFloat(right);
-            if (!isFinite(a) || !isFinite(b)) return false;
-            if (op === '/' && b === 0) return false;
-            const res = ({'+': a+b, '-': a-b, '*': a*b, '/': a/b})[op];
-            const out = fmt(res);
-            // reset to result on the left, ready for next op
-            left = out; right = ''; op = null;
-            decL = left.includes('.'); decDL = decL ? left.split('.')[1].length : 0;
-            decR = false; decDR = 0; onRight = false;
-            return true;
-        }
+                if (!op || right === '' || right === '.' || left === '' || left === '.') return false;
+                const a = parseFloat(left), b = parseFloat(right);
+                if (!isFinite(a) || !isFinite(b)) return false;
+                if (op === '/' && b === 0) return false;
+                const res = ({'+': a + b, '-': a - b, '*': a * b, '/': a / b})[op];
+                const out = fmt(res);
+                // reset to result on the left, ready for next op
+                left = out;
+                right = '';
+                op = null;
+                decL = left.includes('.');
+                decDL = decL ? left.split('.')[1].length : 0;
+                decR = false;
+                decDR = 0;
+                onRight = false;
+                return true;
+            }
 
             for (const ch of raw) {
-            if (ch >= '0' && ch <= '9') { pushDigit(onRight, ch); continue; }
-            if (ch === '.') { pushDot(onRight); continue; }
-            if (ch === '=') { compute(); continue; }
-            if (/[+\-*/]/.test(ch)) {
-            if (op === null) { op = ch; onRight = true; }
-            else {
-            // new operator: compute if right side is a real number, else just replace operator
-            if (right && right !== '.') { compute(); op = ch; onRight = true; }
-            else { op = ch; } // replace operator
-        }
-        }
-        }
+                if (ch >= '0' && ch <= '9') {
+                    pushDigit(onRight, ch);
+                    continue;
+                }
+                if (ch === '.') {
+                    pushDot(onRight);
+                    continue;
+                }
+                if (ch === '=') {
+                    compute();
+                    continue;
+                }
+                if (/[+\-*/]/.test(ch)) {
+                    if (op === null) {
+                        op = ch;
+                        onRight = true;
+                    } else {
+                        // new operator: compute if right side is a real number, else just replace operator
+                        if (right && right !== '.') {
+                            compute();
+                            op = ch;
+                            onRight = true;
+                        } else {
+                            op = ch;
+                        } // replace operator
+                    }
+                }
+            }
 
             const out = left + (op ? op + right : '');
             if (out !== prev) {
-            el.value = out;
-            requestAnimationFrame(() => {
-            const end = el.value.length;
-            el.setSelectionRange(end, end);
-        });
+                el.value = out;
+                requestAnimationFrame(() => {
+                    const end = el.value.length;
+                    el.setSelectionRange(end, end);
+                });
+            }
+            firstChar = el.value.charAt(0);
+            if (/[+\-*/]/.test(firstChar)) {
+                el.value = el.value.slice(1);
+            }
+
+            //replace comma with dot
+            el.value = el.value.replace(/,/g, '.');
+
         }
-                firstChar = el.value.charAt(0);
-                if (/[+\-*/]/.test(firstChar)) {
-                    el.value = el.value.slice(1);
-                }
 
-                //replace comma with dot
-                el.value = el.value.replace(/,/g, '.');
-
-        }
-
-            // On blur/Enter, collapse to a single number if we have A op B
-            function finalizeAmount(el) {
+        // On blur/Enter, collapse to a single number if we have A op B
+        function finalizeAmount(el) {
             // first make sure current text is sanitized
             sanitizeAmountExpr(el);
             const v = el.value;

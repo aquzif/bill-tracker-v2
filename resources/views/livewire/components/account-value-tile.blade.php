@@ -9,6 +9,7 @@ new class extends Component {
     public $valueColor = 'text-gray-400';
     public $borderColor = 'border-gray-600';
     public $title = 'Title';
+    #[\Livewire\Attributes\Reactive]
     public $value = 'Value';
 
 

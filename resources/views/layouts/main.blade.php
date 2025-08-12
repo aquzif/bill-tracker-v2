@@ -27,6 +27,7 @@
 
 </head>
 <body class="bg-neutral-800">
+<x-toaster-hub />
 @yield('body')
 @livewireScripts
 @vite('resources/js/app.js')

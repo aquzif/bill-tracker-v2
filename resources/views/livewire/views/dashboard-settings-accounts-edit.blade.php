@@ -3,6 +3,7 @@
 use Livewire\Attributes\On;
 use Livewire\Attributes\Validate;
 use Livewire\Volt\Component;
+use Masmerise\Toaster\Toaster;
 
 new #[\Livewire\Attributes\Layout('layouts.dashboard-nopadding')] class extends Component {
 
@@ -33,7 +34,7 @@ new #[\Livewire\Attributes\Layout('layouts.dashboard-nopadding')] class extends 
                 $this->accountCurrency = $this->account->currency ?? '';
 
             }
-        }else{
+        } else {
             $this->accountCurrency = auth()->user()->default_currency;
         }
 
@@ -58,6 +59,7 @@ new #[\Livewire\Attributes\Layout('layouts.dashboard-nopadding')] class extends 
             $this->account->amount = $this->accountAmount;
 
             $this->account->save();
+            Toaster::success('Account updated successfully');
         } else {
             \App\Models\Account::create([
                 'name' => $this->accountName,
@@ -66,12 +68,14 @@ new #[\Livewire\Attributes\Layout('layouts.dashboard-nopadding')] class extends 
                 'currency' => $this->accountCurrency,
                 'user_id' => auth()->id(),
             ]);
+            Toaster::success('Account created successfully');
         }
 
         return redirect()->route('dashboard.settings.accounts');
     }
 
-    public function deleteAccount() {
+    public function deleteAccount()
+    {
         if ($this->category) {
             $this->category->delete();
         }
@@ -80,7 +84,8 @@ new #[\Livewire\Attributes\Layout('layouts.dashboard-nopadding')] class extends 
     }
 
     #[On(\App\Enums\Events::UpdatedAccountCurrency->value)]
-    public function updatedAccountCurrency($props) {
+    public function updatedAccountCurrency($props)
+    {
         $this->accountCurrency = $props['curr'];
     }
 
@@ -89,26 +94,26 @@ new #[\Livewire\Attributes\Layout('layouts.dashboard-nopadding')] class extends 
 <div class="mx-4 my-8 flex flex-col justify-between" style="height: calc(100% - 208px)">
 
     <div>
-        <div class="rounded-xl mb-4 p-4 items-start" style="background-color: {{$selectedColor}}" >
+        <div class="rounded-xl mb-4 p-4 items-start" style="background-color: {{$selectedColor}}">
 
             <div class="w-full mb-4">
                 <input type="text"
                        wire:model="accountName"
                        class=" rounded-lg p-2 block w-full text-white"
-                       style=" background-color: rgba(0,0,0,0.2)" />
+                       style=" background-color: rgba(0,0,0,0.2)"/>
                 @error('accountName')
-                    <span class="relative text-white text-sm block">{{ $message }}</span>
+                <span class="relative text-white text-sm block">{{ $message }}</span>
                 @enderror
             </div>
             <div class="w-full flex flex-row gap-2">
-                <div style="width: calc(100% - 40px)" >
+                <div style="width: calc(100% - 40px)">
                     <input type="number"
                            wire:model="accountAmount"
                            class=" rounded-lg p-2 block w-full text-white"
                            style=" background-color: rgba(0,0,0,0.2)"
                     />
                     @error('accountAmount')
-                        <span class="relative text-white text-sm block">{{ $message }}</span>
+                    <span class="relative text-white text-sm block">{{ $message }}</span>
                     @enderror
                 </div>
                 <livewire:components.currency-selector
@@ -129,7 +134,7 @@ new #[\Livewire\Attributes\Layout('layouts.dashboard-nopadding')] class extends 
 
         @endforeach
     </div>
-    <div class="flex flex-row justify-center gap-4" >
+    <div class="flex flex-row justify-center gap-4">
         @if($this->account && $this->account->id)
             <button
                 class="w-10 block py-2 rounded-xl"
